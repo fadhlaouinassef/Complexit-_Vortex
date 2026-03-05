@@ -6,6 +6,8 @@ import random
 from algorithms.abc_algorithm import run_abc_evrp
 from algorithms.genetic_algorithm import run_genetic_evrp
 from algorithms.ant_colony_algorithm import run_ant_colony_evrp
+from algorithms.recuit_simulé_algorithm import run_recuit_simule_evrp
+from algorithms.tabou_algorithm import run_tabou_evrp
 
 app = Flask(__name__)
 CORS(app)
@@ -21,6 +23,10 @@ def solve_evrp(params):
         return run_genetic_evrp(params)
     elif algorithm.lower() == 'ant_colony' or algorithm.lower() == 'aco':
         return run_ant_colony_evrp(params)
+    elif algorithm.lower() == 'recuit' or algorithm.lower() == 'sa':
+        return run_recuit_simule_evrp(params)
+    elif algorithm.lower() == 'tabou':
+        return run_tabou_evrp(params)
     
     return {
         "status": "error",

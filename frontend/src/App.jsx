@@ -89,7 +89,7 @@ const Hero = ({ onStart }) => (
         <span className="text-blue-600">Véhicules Électriques</span>
       </h1>
       <p className="text-slate-500 text-lg mb-8 max-w-xl mx-auto leading-relaxed font-medium">
-        Réduisez vos coûts opérationnels et votre empreinte carbone grâce à nos algorithmes ABC, Génétique et Fourmis (ACO) de pointe.
+        Réduisez vos coûts opérationnels et votre empreinte carbone grâce à nos algorithmes ABC, Génétique, Fourmis (ACO), Recuit Simulé (SA) et Recherche Tabou de pointe.
       </p>
       <button
         onClick={onStart}
@@ -138,6 +138,8 @@ const ParametersCard = ({ config, setConfig, onSolve, isRunning }) => {
               <option value="abc">Artificial Bee Colony (ABC)</option>
               <option value="genetique">Algorithme Génétique</option>
               <option value="ant_colony">Ant Colony Optimization (ACO)</option>
+              <option value="recuit">Recuit Simulé (SA)</option>
+              <option value="tabou">Recherche Tabou</option>
             </select>
             <ChevronRight className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 rotate-90 pointer-events-none" />
           </div>
@@ -169,6 +171,32 @@ const ParametersCard = ({ config, setConfig, onSolve, isRunning }) => {
           <label className={labelCls}>Itérations maximum</label>
           <input type="number" name="max_iterations" value={config.max_iterations} onChange={handleChange} className={inputCls} />
         </div>
+
+        {config.algorithm === 'recuit' && (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelCls}>Temp. Alpha</label>
+              <input type="number" step="0.001" name="alpha" value={config.alpha || 0.999} onChange={handleChange} className={inputCls} />
+            </div>
+            <div>
+              <label className={labelCls}>Temp. Init</label>
+              <input type="number" name="t_max" value={config.t_max || 100} onChange={handleChange} className={inputCls} />
+            </div>
+          </div>
+        )}
+
+        {config.algorithm === 'tabou' && (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelCls}>Taille Liste</label>
+              <input type="number" name="tabu_size" value={config.tabu_size || 30} onChange={handleChange} className={inputCls} />
+            </div>
+            <div>
+              <label className={labelCls}>Voisins</label>
+              <input type="number" name="nb_neighbors" value={config.nb_neighbors || 40} onChange={handleChange} className={inputCls} />
+            </div>
+          </div>
+        )}
       </div>
 
       <button
@@ -355,17 +383,40 @@ const ResultsPanel = ({ results, status }) => {
           </div>
         </div>
 
-        <div className="h-48 pt-4">
+        <div className="h-64 pt-4 -ml-6">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={results.chartData}>
+            <LineChart data={results.chartData} margin={{ top: 5, right: 30, left: 20, bottom: 25 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="it" hide />
-              <YAxis hide domain={['auto', 'auto']} />
-              <Tooltip
-                contentStyle={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', fontSize: '12px' }}
-                labelStyle={{ display: 'none' }}
+              <XAxis
+                dataKey="it"
+                fontSize={10}
+                tick={{ fill: '#94a3b8' }}
+                axisLine={false}
+                tickLine={false}
+                label={{ value: 'Itérations', position: 'bottom', offset: 0, fontSize: 10, fill: '#94a3b8', fontWeight: 'bold' }}
               />
-              <Line type="step" dataKey="val" stroke="#2563eb" strokeWidth={3} dot={false} animationDuration={1000} />
+              <YAxis
+                fontSize={10}
+                tick={{ fill: '#94a3b8' }}
+                axisLine={false}
+                tickLine={false}
+                domain={['auto', 'auto']}
+                label={{ value: 'Distance (km)', angle: -90, position: 'insideLeft', offset: -10, fontSize: 10, fill: '#94a3b8', fontWeight: 'bold' }}
+              />
+              <Tooltip
+                contentStyle={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                formatter={(value) => [`${value} km`, 'Distance']}
+                labelFormatter={(label) => `Itération ${label}`}
+              />
+              <Line
+                type="monotone"
+                dataKey="val"
+                stroke="#2563eb"
+                strokeWidth={3}
+                dot={false}
+                activeDot={{ r: 6, strokeWidth: 0 }}
+                animationDuration={1000}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -423,7 +474,7 @@ const MapSection = ({ results, status }) => {
               animate={{ pathLength: 1 }}
               transition={{ duration: 2, delay: ri * 0.1 }}
               d={`M ${route.map(ni => {
-                const n = nodes.find(x => x.id === (ni === 0 ? 'D0' : `C${ni - 1}`));
+                const n = nodes.find(x => x.id === (typeof ni === 'string' ? ni : (ni === 0 ? 'D0' : `C${ni - 1}`)));
                 return n ? `${n.x},${n.y}` : '';
               }).filter(Boolean).join(' L ')}`}
               fill="none" stroke="#2563eb" strokeWidth="0.8" strokeOpacity="0.4" strokeLinecap="round"
@@ -635,7 +686,7 @@ export default function App() {
       </AnimatePresence>
 
       <footer className="py-12 border-t border-slate-200 text-center">
-        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em]">© 2026 EVRP Optimizer — Plateforme de Recherche & Développement</p>
+        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em]">© 2026 EVRP — Plateforme de Recherche & Développement</p>
       </footer>
     </div>
   );

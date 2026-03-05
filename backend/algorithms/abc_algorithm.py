@@ -83,8 +83,33 @@ def run_abc_evrp(params):
             if i == start_i: return 1e9
         return total_cost
 
+    def apply_2opt(perm):
+        new_perm = perm.copy()
+        if len(new_perm) < 4: return new_perm
+        i, j = sorted(random.sample(range(len(new_perm)), 2))
+        new_perm[i:j] = new_perm[i:j][::-1]
+        return new_perm
+
+    def nearest_neighbor_init():
+        unvisited = list(range(n_customers))
+        order = []
+        curr = 0 # Depot
+        while unvisited:
+            best_c = unvisited[0]
+            best_dist = euclidean_distance(curr, best_c + 1)
+            for c in unvisited[1:]:
+                d = euclidean_distance(curr, c + 1)
+                if d < best_dist:
+                    best_dist = d
+                    best_c = c
+            order.append(best_c)
+            unvisited.remove(best_c)
+            curr = best_c + 1
+        return np.array(order)
+
     # Initialization
     food = [np.random.permutation(n_customers) for _ in range(SN)]
+        
     cost = np.array([evaluate(p) for p in food])
     trial = np.zeros(SN, dtype=int)
     
@@ -97,28 +122,24 @@ def run_abc_evrp(params):
     start_time = time.time()
     
     for cycle in range(max_cycle):
-        if cycle % 10 == 0 or cycle == max_cycle - 1:
-            print(f"ABC Iteration {cycle}/{max_cycle} - Best Cost: {best_cost:.2f}")
-            
         # Employed bees
         for i in range(SN):
-            new_perm = food[i].copy()
-            a, b = random.sample(range(n_customers), 2)
-            new_perm[a], new_perm[b] = new_perm[b], new_perm[a]
+            # Try to improve using 2-opt
+            new_perm = apply_2opt(food[i])
             new_c = evaluate(new_perm)
+            
             if new_c < cost[i]:
                 food[i], cost[i], trial[i] = new_perm, new_c, 0
             else:
                 trial[i] += 1
         
         # Onlooker bees
+        # Use probability based on fitness
         fitness = 1.0 / (1.0 + cost)
         prob = fitness / fitness.sum()
         for _ in range(SN):
             i = np.random.choice(SN, p=prob)
-            new_perm = food[i].copy()
-            a, b = random.sample(range(n_customers), 2)
-            new_perm[a], new_perm[b] = new_perm[b], new_perm[a]
+            new_perm = apply_2opt(food[i])
             new_c = evaluate(new_perm)
             if new_c < cost[i]:
                 food[i], cost[i], trial[i] = new_perm, new_c, 0
@@ -137,6 +158,9 @@ def run_abc_evrp(params):
             best_cost, best_perm = cost[min_idx], food[min_idx].copy()
             
         history.append({"it": cycle, "val": round(float(best_cost), 2)})
+        
+        if cycle % 10 == 0 or cycle == max_cycle - 1:
+            print(f"ABC Iteration {cycle}/{max_cycle} - Best Cost: {best_cost:.2f}")
 
     # Route formatting
     routes = []

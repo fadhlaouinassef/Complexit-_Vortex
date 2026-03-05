@@ -51,7 +51,7 @@ def run_ant_colony_evrp(params):
     points, demands, total_n_customers, nodes_for_map = load_data('R215_21y_n.txt')
     
     capacity = float(params.get('capacity', 250.0))
-    n_ants = int(params.get('n_ants', 20))
+    n_ants = int(params.get('n_ants', 30))
     max_cycle = int(params.get('max_iterations', 100))
     alpha = float(params.get('alpha', 1.0))
     beta = float(params.get('beta', 2.0))

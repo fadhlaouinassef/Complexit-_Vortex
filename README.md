@@ -1,4 +1,4 @@
-# 🚗⚡ EVRP Optimizer - Electric Vehicle Routing Problem Solver
+# ⚡ EVRP Optimizer - Electric Vehicle Routing Problem Solver
 
 Ce projet est une interface moderne et professionnelle pour la résolution du problème de tournée de véhicules électriques (EVRP) en utilisant des algorithmes métaheuristiques comme l'**Artificial Bee Colony (ABC)**, le **PSO** et les **Algorithmes Génétiques**.
 
